@@ -1,0 +1,6 @@
+{
+  "name": "NaskahCV — ATS-Friendly CV Generator",
+  "description": "Aplikasi web open-source gratis tanpa login untuk menyusun CV ATS-friendly dari cerita bebas, dilengkapi editor real-time serta ekspor PDF dan DOCX.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
