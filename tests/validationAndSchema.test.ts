@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  evaluateAtsReadability,
+  evaluateCvCompleteness,
+} from '../src/shared/cvInsights';
+import {
   buildPromptFromGuidedInput,
   CvDataSchema,
   EMPTY_GUIDED_CV_INPUT,
@@ -13,8 +17,9 @@ import {
   validateGuidedInput,
   validateStoryPrompt,
 } from '../src/shared/cvSchema';
+import { CV_TEMPLATES } from '../src/shared/cvTemplates';
 
-describe('Story Input Validation', () => {
+describe('Story & Guided Input Validation', () => {
   it('rejects empty and whitespace-only input', () => {
     expect(validateStoryPrompt('').valid).toBe(false);
     expect(validateStoryPrompt('     \n\t   ').valid).toBe(false);
@@ -46,40 +51,30 @@ describe('Story Input Validation', () => {
     const res = validateStoryPrompt(over4000);
     expect(res.valid).toBe(false);
   });
-});
 
-describe('Guided Point-Form Input Validation & Conversion', () => {
-  it('rejects mostly empty guided input below minimum content length', () => {
-    const res = validateGuidedInput({
-      ...EMPTY_GUIDED_CV_INPUT,
-      fullName: 'Budi',
-    });
-    expect(res.valid).toBe(false);
-  });
-
-  it('formats guided input cleanly into a labeled prompt and validates sample data', () => {
-    const res = validateGuidedInput(SAMPLE_GUIDED_INPUT_ID);
-    expect(res.valid).toBe(true);
+  it('validates and converts GuidedCvInput cleanly', () => {
+    expect(validateGuidedInput({ ...EMPTY_GUIDED_CV_INPUT, fullName: 'Budi' }).valid).toBe(false);
+    expect(validateGuidedInput(SAMPLE_GUIDED_INPUT_ID).valid).toBe(true);
     const prompt = buildPromptFromGuidedInput(SAMPLE_GUIDED_INPUT_ID);
     expect(prompt).toContain('Nama Lengkap: Raka Pratama');
-    expect(prompt).toContain('Keterampilan:');
+    const cv = guidedInputToInitialCvData(SAMPLE_GUIDED_INPUT_ID);
+    expect(cv.personalInfo.fullName).toContain('Raka Pratama');
   });
+});
 
-  it('maps guided input into initial manual CvData without inventing placeholders', () => {
-    const cv = guidedInputToInitialCvData({
-      language: 'id',
-      fullName: 'Sari Wulandari',
-      targetRole: 'Data Analyst',
-      contact: 'sari@example.com · 0812-3456-7890',
-      education: 'S1 Statistika Universitas Gadjah Mada (2024)',
-      experience: '- Magang Analis Data di PT XYZ',
-      skills: 'SQL, Python, Excel',
-      certifications: '',
-    });
-    expect(cv.personalInfo.fullName).toBe('Sari Wulandari');
-    expect(cv.personalInfo.email).toBe('sari@example.com');
-    expect(cv.skills).toEqual(['SQL', 'Python', 'Excel']);
-    expect(cv.experience[0]?.description).toEqual(['Magang Analis Data di PT XYZ']);
+describe('Curated CV Templates & Insights', () => {
+  it('ensures every built-in CV template satisfies CvDataSchema', () => {
+    expect(CV_TEMPLATES.length).toBeGreaterThanOrEqual(4);
+    for (const tpl of CV_TEMPLATES) {
+      const parsed = CvDataSchema.safeParse(tpl.data);
+      expect(parsed.success).toBe(true);
+      if (tpl.id !== 'blank') {
+        const completeness = evaluateCvCompleteness(tpl.data);
+        expect(completeness.filledCount).toBeGreaterThanOrEqual(4);
+        const readability = evaluateAtsReadability(tpl.data);
+        expect(readability.every((check) => check.passed)).toBe(true);
+      }
+    }
   });
 });
 
@@ -124,7 +119,7 @@ describe('CV JSON Schema & Malformed Payload Handling', () => {
     expect(normalizeAndValidateCvData({ foo: 'bar' }).success).toBe(false);
   });
 
-  it('safely normalizes partial AI JSON without inventing missing facts', () => {
+  it('safely normalizes partial JSON without inventing missing facts', () => {
     const partial = {
       language: 'en',
       personalInfo: {

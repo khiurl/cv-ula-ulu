@@ -8,6 +8,11 @@ import type {
   OrganizationItem,
   ProjectItem,
 } from '../shared/cvSchema';
+import {
+  EXPERIENCE_BULLET_STARTERS,
+  QUICK_SKILL_SUGGESTIONS,
+  SUMMARY_STARTERS,
+} from '../shared/cvTemplates';
 
 interface CvEditorPanelProps {
   cv: CvData;
@@ -332,6 +337,19 @@ export const CvEditorPanel: React.FC<CvEditorPanelProps> = ({ cv, onChange }) =>
           placeholder="Tuliskan 2–4 kalimat ringkas mengenai profil profesionalmu..."
           className="editorial-focus w-full border border-stone-300 bg-white px-3 py-2.5 text-sm leading-relaxed text-stone-900 placeholder:text-stone-400 focus:border-blue-900"
         />
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-stone-500">Bantuan isi cepat:</span>
+          {SUMMARY_STARTERS[cv.language].map((starter) => (
+            <button
+              key={starter.label}
+              type="button"
+              onClick={() => onChange({ ...cv, summary: starter.text })}
+              className="editorial-focus border border-stone-300 bg-stone-50 px-2.5 py-1 text-xs font-medium text-stone-800 hover:bg-stone-100 whitespace-nowrap shrink-0"
+            >
+              {starter.label}
+            </button>
+          ))}
+        </div>
       </section>
 
       {/* 3. Pengalaman Kerja */}
@@ -437,6 +455,23 @@ export const CvEditorPanel: React.FC<CvEditorPanelProps> = ({ cv, onChange }) =>
                   (next) => updateExperience(idx, { description: next }),
                   'Jelaskan tanggung jawab atau kontribusi nyata...'
                 )}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span className="text-xs text-stone-500">
+                    Tips: awali dengan kata kerja aktif.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const starters = EXPERIENCE_BULLET_STARTERS[cv.language];
+                      const nextSample = starters[item.description.length % starters.length];
+                      const cleaned = item.description.filter((d) => d.trim().length > 0);
+                      updateExperience(idx, { description: [...cleaned, nextSample] });
+                    }}
+                    className="editorial-focus border border-stone-300 bg-stone-50 px-2.5 py-1 text-xs font-medium text-stone-800 hover:bg-stone-100 whitespace-nowrap shrink-0"
+                  >
+                    Sisipkan Contoh Kalimat
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -799,6 +834,25 @@ export const CvEditorPanel: React.FC<CvEditorPanelProps> = ({ cv, onChange }) =>
           >
             Tambah
           </button>
+        </div>
+
+        <div className="space-y-2">
+          <p className="text-xs text-stone-500">Klik untuk menambahkan cepat:</p>
+          <div className="flex flex-wrap gap-1.5">
+            {QUICK_SKILL_SUGGESTIONS[cv.language]
+              .filter((s) => !cv.skills.includes(s))
+              .slice(0, 8)
+              .map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  onClick={() => onChange({ ...cv, skills: [...cv.skills, suggestion] })}
+                  className="editorial-focus border border-stone-300 bg-stone-50 px-2.5 py-1 text-xs text-stone-800 hover:bg-stone-100 whitespace-nowrap shrink-0"
+                >
+                  + {suggestion}
+                </button>
+              ))}
+          </div>
         </div>
 
         {cv.skills.length === 0 ? (

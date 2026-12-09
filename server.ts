@@ -5,21 +5,13 @@ import http from 'node:http';
 import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
 import { createApiApp } from './server/app';
-import { initializeDraftRepository } from './server/repositories';
 
 async function startServer() {
   const PORT = Number(process.env.PORT || 3000);
   const isProduction = process.env.NODE_ENV === 'production';
 
-  const repo = await initializeDraftRepository();
-  const app = createApiApp({ repository: repo });
+  const app = createApiApp();
   const httpServer = http.createServer(app);
-
-  // Periodic 30-day expired draft cleanup
-  const cleanupTimer = setInterval(() => {
-    repo.purgeExpiredDrafts().catch(() => {});
-  }, 6 * 60 * 60 * 1000);
-  cleanupTimer.unref();
 
   if (!isProduction) {
     const hmrDisabled = process.env.DISABLE_HMR === 'true';
